@@ -40,9 +40,9 @@ function Emblem({ name }: { name: Milestone }) {
   return <span className="emblem" aria-hidden="true">{glyph[name]}</span>;
 }
 
-type Props = { name?: Milestone; hints: Hint[] };
+type Props = { name?: Milestone; hints: Hint[]; preview: boolean };
 
-export function Introduction({ name, hints }: Props) {
+export function Introduction({ name, hints, preview }: Props) {
   const [visible, setVisible] = useState(!!name);
   useEffect(() => {
     if (!visible) return;
@@ -60,7 +60,7 @@ export function Introduction({ name, hints }: Props) {
         </div>
       )}
       {hints.length > 0 && (
-        <Hints hints={hints} onOpen={() => setVisible(false)} />
+        <Hints hints={hints} preview={preview} onOpen={() => setVisible(false)} />
       )}
     </>
   );
@@ -91,25 +91,25 @@ function Modulus() {
   );
 }
 
-function readLatest() {
+function readLatest(preview: boolean) {
   try {
-    return localStorage.getItem("pratt-latest-hint");
+    return (preview ? sessionStorage : localStorage).getItem("pratt-latest-hint");
   } catch {
     return null;
   }
 }
 
-function Hints({ hints, onOpen }: { hints: Hint[]; onOpen: () => void }) {
+function Hints({ hints, preview, onOpen }: { hints: Hint[]; preview: boolean; onOpen: () => void }) {
   const [open, setOpen] = useState(false);
   const latest = hints[hints.length - 1];
-  const [unread, setUnread] = useState(() => readLatest() !== latest);
+  const [unread, setUnread] = useState(() => readLatest(preview) !== latest);
 
   function show() {
     onOpen();
     setOpen(true);
     setUnread(false);
     try {
-      localStorage.setItem("pratt-latest-hint", latest);
+      (preview ? sessionStorage : localStorage).setItem("pratt-latest-hint", latest);
     } catch {
       // The hints remain available even when browser storage is disabled.
     }

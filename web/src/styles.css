@@ -336,6 +336,8 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
   .board .operator-row { gap: 2.6vw; }
   .operator-chip { flex-basis: 86px; }
   .board-actions { gap: 25px; }
+  .board-actions:has(a) { gap: clamp(10px, 4vw, 22px); font-size: clamp(.8rem, 3.75vw, .95rem); }
+  .board-actions:has(a) .text-button { gap: 4px; }
 }
 
 @media (max-height: 550px) {

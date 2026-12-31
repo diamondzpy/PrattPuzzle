@@ -30,6 +30,7 @@ function play(body: unknown) {
 test("only a valid sequence of wins can open the next level", async () => {
   const start = LEVELS[0].initial;
   assert.equal((await fetch(`${base}/puzzles/20`)).status, 404);
+  assert.equal((await fetch(`${base}/dev/preview`, { method: "POST" })).status, 404);
   assert.equal((await play({ history: [], id: 4 })).status, 403);
   assert.equal((await play({ history: [start] })).status, 409);
   assert.equal((await play({ history: [null] })).status, 409);

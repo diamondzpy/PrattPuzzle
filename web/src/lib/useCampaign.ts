@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Hint, Level, Position } from "../../shared/game";
 import { readSave, writeSave, type Save } from "./storage";
 
 type Turn = { level: Level; total: number; results: string[]; solved: boolean; hints: Hint[] };
 type Response = Turn | { level: null; total: number };
 
-export function useCampaign() {
-  const [save, setSave] = useState(readSave);
+export function useCampaign(preview?: number) {
+  const navigate = useNavigate();
+  const [save, setSave] = useState<Save>(() => preview ? { history: [] } : readSave());
   const [turn, setTurn] = useState<Turn>();
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState(false);
@@ -19,10 +21,11 @@ export function useCampaign() {
     const { history, position } = save;
 
     async function play() {
-      const response = await fetch("/api/play", {
+      const testing = import.meta.env.DEV && preview;
+      const response = await fetch(testing ? "/api/dev/preview" : "/api/play", {
         method: "POST", signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ history, position })
+        body: JSON.stringify(testing ? { id: preview, position } : { history, position })
       });
       if (signal.aborted) return;
       if (response.status === 409) {
@@ -37,6 +40,15 @@ export function useCampaign() {
       if (!response.ok) throw new Error("Unable to load level");
       const data: Response = await response.json();
       if (signal.aborted) return;
+      if (testing) {
+        if (!data.level) throw new Error("Unknown preview level");
+        setTurn(data);
+        if (data.solved) {
+          const next = preview < data.total ? `?preview=${preview + 1}` : "/play";
+          timer = window.setTimeout(() => navigate(next, { replace: true }), 1050);
+        }
+        return;
+      }
       if (!data.level) {
         writeSave({ history, finished: true });
         setFinished(true);
@@ -67,7 +79,7 @@ export function useCampaign() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [save, retry]);
+  }, [save, retry, preview, navigate]);
 
   function move(position: Position) {
     if (!turn || turn.solved) return;

@@ -2,6 +2,8 @@
 
 Follow the [local setup](../README.md#run-locally) first. From this directory, run `npm run dev` for Vite and Express, `npm test` for the regression suite and `npm run build` for the production build. Set `NODE_ENV=production` when running `npm start` to serve the built React app from Express.
 
+During development, **Skip level** opens the next board in preview. You can also visit [Level 21](http://localhost:5173/play?preview=21) and change the number in the URL. Skipping and solving in preview leave your campaign save untouched. **Back** returns to your saved board. Only the development API script enables `POST /api/dev/preview`.
+
 ## Adding a level
 
 Append a call to `level(expression, target, order, options)` in [server/puzzles.ts](server/puzzles.ts). The order string contains each active symbol once, highest priority first. For example, this board starts at 26 and reaches 40 when blue moves ahead of green.

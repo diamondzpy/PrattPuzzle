@@ -36,6 +36,19 @@ async function sendTurn(res: Response, level: Level, position: Position = level.
   res.json({ level, total: LEVELS.length, results, solved, hints });
 }
 
+// Only the local development script exposes individual boards. Previews
+// evaluate the same legal moves but never accept or generate a save.
+if (process.env.npm_lifecycle_event === "dev:api" && process.env.NODE_ENV !== "production") {
+  app.post("/api/dev/preview", async (req, res) => {
+    const level = LEVELS.find(entry => entry.id === req.body?.id);
+    if (!level) {
+      res.sendStatus(404);
+      return;
+    }
+    await sendTurn(res, level, req.body.position);
+  });
+}
+
 // A save is a sequence of winning positions. No client-supplied level number
 // grants access, and changing machines on Render does not invalidate a save.
 app.post("/api/play", async (req, res) => {

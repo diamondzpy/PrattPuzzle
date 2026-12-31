@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { positionKey, type Hint, type Level, type Position } from "../../shared/game";
 import { BackButton } from "../components/BackButton";
 import { Controls } from "../components/Controls";
@@ -10,11 +11,18 @@ import { Introduction } from "../components/Introduction";
 import { useCampaign } from "../lib/useCampaign";
 
 export function PuzzleScreen() {
-  const { turn, position, move, finished, restart, error, retry } = useCampaign();
+  const [params] = useSearchParams();
+  const id = import.meta.env.DEV ? Number(params.get("preview")) : 0;
+  const preview = Number.isSafeInteger(id) && id > 0 ? id : undefined;
+  return <Game key={preview} preview={preview} />;
+}
+
+function Game({ preview }: { preview?: number }) {
+  const { turn, position, move, finished, restart, error, retry } = useCampaign(preview);
 
   return (
     <main className="screen play-screen">
-      <BackButton />
+      <BackButton to={preview ? "/play" : "/"} />
       {finished ? (
         <section className="finish">
           <span className="success-mark"><Icon name="trophy" size={36} /></span>
@@ -27,7 +35,7 @@ export function PuzzleScreen() {
           <button className="text-button" onClick={retry}><Icon name="reset" /> Retry</button>
         </section>
       ) : turn && position ? (
-        <Board key={turn.level.id} {...turn} position={position} move={move} />
+        <Board key={turn.level.id} {...turn} position={position} move={move} preview={!!preview} />
       ) : (
         <div className="loader" role="status" aria-label="Loading level" />
       )}
@@ -37,14 +45,16 @@ export function PuzzleScreen() {
 
 type BoardProps = {
   level: Level;
+  total: number;
   hints: Hint[];
+  preview: boolean;
   position: Position;
   results: string[];
   solved: boolean;
   move: (state: Position) => void;
 };
 
-function Board({ level, hints, position, results, solved, move }: BoardProps) {
+function Board({ level, total, hints, preview, position, results, solved, move }: BoardProps) {
   const [guide, setGuide] = useState(false);
   const [resetCount, setResetCount] = useState(0);
   const dual = level.rows.length > 1;
@@ -61,7 +71,7 @@ function Board({ level, hints, position, results, solved, move }: BoardProps) {
 
   return (
     <>
-      {!solved && <Introduction name={level.intro} hints={hints} />}
+      {!solved && <Introduction name={level.intro} hints={hints} preview={preview} />}
       <section data-intro={level.intro} className={`board${compact ? " compact" : ""}${solved ? " won" : ""}`}>
         <h1 aria-live="polite">
           {solved && <Icon name="check" />} Level {level.id}{solved && " solved"}
@@ -87,6 +97,11 @@ function Board({ level, hints, position, results, solved, move }: BoardProps) {
             <button className="text-button" onClick={() => setGuide(true)}>
               <Icon name="help" size={18} /> How to play
             </button>
+            {import.meta.env.DEV && level.id < total && (
+              <Link className="text-button" to={`?preview=${level.id + 1}`} replace>
+                <Icon name="skip" size={17} /> Skip level
+              </Link>
+            )}
           </div>
         </div>
         {guide && !solved && (
