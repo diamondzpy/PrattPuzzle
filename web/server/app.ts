@@ -30,7 +30,10 @@ async function sendTurn(res: Response, level: Level, position: Position = level.
     return;
   }
   const { results, solved } = evaluation;
-  res.json({ level, total: LEVELS.length, results, solved });
+  const hints = LEVELS.slice(0, level.id).flatMap(({ intro }) =>
+    intro && intro !== "start" && intro !== "four" ? [intro] : []
+  );
+  res.json({ level, total: LEVELS.length, results, solved, hints });
 }
 
 // A save is a sequence of winning positions. No client-supplied level number

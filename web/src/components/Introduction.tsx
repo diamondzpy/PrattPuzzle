@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
-import type { Milestone } from "../../shared/game";
+import { useEffect, useState, type ReactNode } from "react";
+import type { Hint, Milestone } from "../../shared/game";
+import { tips } from "../lib/hints";
+import { Dialog } from "./Dialog";
+import { Icon } from "./Icons";
 import { ColorMark } from "./OperatorRow";
 
-const messages: Record<Milestone, string> = {
+const messages: Record<Milestone, ReactNode> = {
   start: "Drag the keys. Leftmost goes first.",
   four: "All four operators!",
-  modulo: "17 % 5 = 2. Keep the remainder.",
-  paint: "Color comes before symbol.",
+  modulo: "Operator % is the modulus, which gives the remainder (e.g. 17 % 5 = 2).",
+  paint: <>Operators now have <span className="colored"><span>co</span><span>lor</span><span>ed</span></span> precedences.</>,
   palette: "Now move the colors.",
   custom: "Meet a new operator.",
   define: "Build your own operator.",
   dual: "One order. Two targets.",
-  group: "Tap a symbol to group a pair."
+  group: "Tap a symbol to group a pair.",
+  factorial: "Factorials go first. 3! = 3 × 2 × 1."
 };
 
 function Plane() {
@@ -32,23 +36,107 @@ function Emblem({ name }: { name: Milestone }) {
   if (name === "paint" || name === "palette") {
     return <span className="swatches"><ColorMark color="B" /><ColorMark color="G" /></span>;
   }
-  const glyph = { start: "↔", modulo: "%", custom: "&", define: "?", dual: "◎", group: "( )" };
+  const glyph = { start: "↔", modulo: "%", custom: "&", define: "?", dual: "◎", group: "( )", factorial: "!" };
   return <span className="emblem" aria-hidden="true">{glyph[name]}</span>;
 }
 
-export function Introduction({ name }: { name: Milestone }) {
-  const [visible, setVisible] = useState(true);
+type Props = { name?: Milestone; hints: Hint[] };
+
+export function Introduction({ name, hints }: Props) {
+  const [visible, setVisible] = useState(!!name);
   useEffect(() => {
     if (!visible) return;
     const timeout = window.setTimeout(() => setVisible(false), 5500);
     return () => window.clearTimeout(timeout);
   }, [visible]);
 
-  if (!visible) return null;
+  const style = name === "four" ? "flyby" : hints.length ? "collect" : "";
   return (
-    <div className={`intro${name === "four" ? " flyby" : ""}`} role="status">
-      <Emblem name={name} />
-      <span className="message">{messages[name]}</span>
-    </div>
+    <>
+      {visible && name && (
+        <div className={`intro ${style}`} role="status">
+          <Emblem name={name} />
+          <span className="message">{messages[name]}</span>
+        </div>
+      )}
+      {hints.length > 0 && (
+        <Hints hints={hints} onOpen={() => setVisible(false)} />
+      )}
+    </>
+  );
+}
+
+const titles: Record<Hint, string> = {
+  modulo: "Modulus",
+  paint: "Colored operators",
+  palette: "Color order",
+  custom: "Custom operators",
+  define: "Build an operator",
+  dual: "Two targets",
+  group: "Parentheses",
+  factorial: "Factorials"
+};
+
+function Modulus() {
+  return (
+    <>
+      <p>Divide the first number by the second and keep the remainder. In this game, the remainder is always zero or positive.</p>
+      <dl className="examples">
+        <div><dt>17 % 5 = 2</dt><dd>17 = 3 × 5 + 2</dd></div>
+        <div><dt>3 % 5 = 3</dt><dd>5 fits into 3 zero times.</dd></div>
+        <div><dt>−7 % 5 = 3</dt><dd>−7 = (−2 × 5) + 3</dd></div>
+      </dl>
+      <p>Both numbers must be integers. The second can’t be zero.</p>
+    </>
+  );
+}
+
+function readLatest() {
+  try {
+    return localStorage.getItem("pratt-latest-hint");
+  } catch {
+    return null;
+  }
+}
+
+function Hints({ hints, onOpen }: { hints: Hint[]; onOpen: () => void }) {
+  const [open, setOpen] = useState(false);
+  const latest = hints[hints.length - 1];
+  const [unread, setUnread] = useState(() => readLatest() !== latest);
+
+  function show() {
+    onOpen();
+    setOpen(true);
+    setUnread(false);
+    try {
+      localStorage.setItem("pratt-latest-hint", latest);
+    } catch {
+      // The hints remain available even when browser storage is disabled.
+    }
+  }
+
+  return (
+    <>
+      <button className="hint-button" aria-haspopup="dialog" title="Hints"
+        aria-label={unread ? "Hints, new hint available" : "Hints"} onClick={show}>
+        <Icon name="bulb" size={21} />
+        {unread && <span className="unread" />}
+      </button>
+      {open && (
+        <Dialog onClose={() => setOpen(false)}>
+          <div className="hints">
+            <h2 id="dialog-title">Hints</h2>
+            {[...hints].reverse().map(name => (
+              <details key={name} name="hints" open={name === latest}>
+                <summary><Emblem name={name} />{titles[name]}<Icon name="arrow" size={17} /></summary>
+                {name === "modulo" ? <Modulus /> : (
+                  <p>{name === "paint" || name === "palette" ? messages[name] : tips[name]}</p>
+                )}
+              </details>
+            ))}
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }

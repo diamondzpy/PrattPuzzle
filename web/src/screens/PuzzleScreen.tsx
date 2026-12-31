@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { positionKey, type Level, type Position } from "../../shared/game";
+import { positionKey, type Hint, type Level, type Position } from "../../shared/game";
 import { BackButton } from "../components/BackButton";
 import { Controls } from "../components/Controls";
 import { Dialog } from "../components/Dialog";
@@ -37,13 +37,14 @@ export function PuzzleScreen() {
 
 type BoardProps = {
   level: Level;
+  hints: Hint[];
   position: Position;
   results: string[];
   solved: boolean;
   move: (state: Position) => void;
 };
 
-function Board({ level, position, results, solved, move }: BoardProps) {
+function Board({ level, hints, position, results, solved, move }: BoardProps) {
   const [guide, setGuide] = useState(false);
   const [resetCount, setResetCount] = useState(0);
   const dual = level.rows.length > 1;
@@ -60,7 +61,7 @@ function Board({ level, position, results, solved, move }: BoardProps) {
 
   return (
     <>
-      {!solved && level.intro && <Introduction name={level.intro} />}
+      {!solved && <Introduction name={level.intro} hints={hints} />}
       <section data-intro={level.intro} className={`board${compact ? " compact" : ""}${solved ? " won" : ""}`}>
         <h1 aria-live="polite">
           {solved && <Icon name="check" />} Level {level.id}{solved && " solved"}

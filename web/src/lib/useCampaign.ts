@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import type { Level, Position } from "../../shared/game";
+import type { Hint, Level, Position } from "../../shared/game";
 import { readSave, writeSave, type Save } from "./storage";
 
-type Turn = { level: Level; total: number; results: string[]; solved: boolean };
+type Turn = { level: Level; total: number; results: string[]; solved: boolean; hints: Hint[] };
 type Response = Turn | { level: null; total: number };
 
 export function useCampaign() {

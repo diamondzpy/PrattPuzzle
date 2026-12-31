@@ -46,6 +46,9 @@ test("play the entire campaign through the API, including locks and finish", asy
   for (const level of LEVELS) {
     const current = await (await play({ history })).json();
     assert.deepEqual(current.level, level);
+    if (level.id === 8) assert.deepEqual(current.hints, []);
+    if (level.id === 9) assert.deepEqual(current.hints, ["modulo"]);
+    if (level.id === 23) assert.deepEqual(current.hints, ["modulo", "paint", "palette"]);
     assert.equal(current.solved, false);
     const states = await compileLevel(level);
     const win = [...states.values()].find(state => state.solved);

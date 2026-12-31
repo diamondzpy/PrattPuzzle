@@ -12,7 +12,8 @@ export type Position = {
 
 export type Equation = { expression: string; paint: string; target: string };
 
-export type Milestone = "start" | "four" | "modulo" | "paint" | "palette" | "custom" | "define" | "dual" | "group";
+export type Milestone = "start" | "four" | "modulo" | "paint" | "palette" | "custom" | "define" | "dual" | "group" | "factorial";
+export type Hint = Exclude<Milestone, "start" | "four">;
 
 export type Level = {
   intro?: Milestone;

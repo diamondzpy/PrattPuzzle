@@ -10,6 +10,8 @@ Start at Level 1. Drag a key farther left to give it higher priority. For keyboa
 
 The game saves your progress in this browser. **Continue** resumes your current level and arrangement. **Reset** restores just that level. Open **How to play** during a level for its rules.
 
+From Level 9 onward, the lightbulb below **Back** collects hints. A red dot marks a new hint.
+
 | Levels | What changes |
 | --- | --- |
 | 1–3 | Reorder addition and subtraction |

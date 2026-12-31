@@ -88,7 +88,7 @@ const campaign = [
   level("20-8-3*2+1", 21, "*+-", { allowRight: true }),
   level("30-13%5-2+3", 28, "%+-", { fixed: "operators", allowTie: true }),
   level("8-2*3-4+5*2", 6, "*+-", { intro: "group", allowGroup: true }),
-  level("3!+5*6-2", 44, "*+-", { second: ["4!-7+4*1", 21] }),
+  level("3!+5*6-2", 44, "*+-", { intro: "factorial", second: ["4!-7+4*1", 21] }),
   level("3!&2+4*3-1", 97, "&*+-", { amp: "(a?b)?b", slots: "+-", choices: "+-*", colors: "BGV", paint: "BBGV", second: ["3*2&4-5+1", 32, "BGVV"] })
 ];
 

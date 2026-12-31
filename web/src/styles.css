@@ -502,6 +502,8 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
 .play-screen {
   overflow: clip;
   position: relative;
+  --hint-x: calc(var(--gutter) + 27px);
+  --hint-y: calc(var(--top) + 74px);
 }
 .intro {
   position: absolute;
@@ -533,6 +535,86 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
 .swatches { display: flex; gap: 5px; }
 .swatches .color-mark { width: 20px; animation: flip .65s ease; }
 .swatches .color-mark + .color-mark { animation-delay: .15s; }
+.colored { font-weight: 750; white-space: nowrap; }
+.colored span:first-child { color: var(--blue); }
+.colored span:nth-child(2) { color: var(--green); }
+.colored span:last-child { color: var(--violet); }
+
+/* The announcement and its destination share the same center coordinates. */
+.collect, .hint-button {
+  position: absolute;
+  left: var(--hint-x);
+  top: var(--hint-y);
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 3px 10px rgb(var(--shadow) / .06);
+}
+.intro.collect {
+  --start-x: 50%;
+  --start-y: calc(var(--top) + 22px);
+  left: var(--start-x);
+  top: var(--start-y);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--gutter) - 200px);
+  padding: 8px 16px 8px 8px;
+  text-align: left;
+  text-wrap: balance;
+  animation: collect 5.5s both;
+}
+.hint-button {
+  width: 54px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  border-radius: 12px;
+  transition: border-color .2s;
+}
+.hint-button:is(:hover, :focus-visible) { color: var(--accent); border-color: currentColor; }
+.collect + .hint-button { animation: receive .36s 5.12s ease-out; }
+.unread {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--paper);
+  background: #e63a38;
+  border-radius: 50%;
+}
+@keyframes collect {
+  0% { opacity: 0; transform: translate(-50%, -65%) scale(.96); }
+  8%, 86% { opacity: 1; transform: translate(-50%, -50%); }
+  86% { left: var(--start-x); top: var(--start-y); animation-timing-function: cubic-bezier(.55,0,.2,1); }
+  93% { opacity: 1; }
+  97%, 100% { left: var(--hint-x); top: var(--hint-y); opacity: 0; transform: translate(-50%, -50%) scale(.1); }
+}
+@keyframes receive { 45% { transform: translate(-50%, -50%) scale(1.13); color: var(--accent); } }
+
+dialog:has(.hints) { width: min(448px, 94vw); padding: 28px 24px 18px; text-align: left; }
+.hints h2 { margin: 0 0 20px; font-size: 1.7rem; }
+.hints details { border-top: 1px solid var(--line); }
+.hints summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 13px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.hints summary::-webkit-details-marker { display: none; }
+.hints summary svg { margin-left: auto; color: var(--muted); transform: rotate(90deg); }
+.hints details[open] svg { transform: rotate(-90deg); }
+.hints summary .emblem, .hints summary .swatches { width: 32px; font-size: 1.05rem; animation: none; }
+.hints summary .color-mark { width: 13px; animation: none; }
+.hints p, .examples { margin: 0 0 16px; line-height: 1.5; font-size: .95rem; color: var(--muted); }
+.examples { border-radius: 12px; padding: 6px 14px; background: var(--switch); }
+.examples div { padding-block: 9px; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; }
+.examples div + div { border-top: 1px solid var(--line); }
+.examples dt { min-width: 6.5em; color: var(--ink); font-weight: 650; }
+.examples dd { font-size: .88rem; }
 .flyby {
   gap: 0;
   flex-direction: row-reverse;
@@ -566,6 +648,14 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
   .play-screen { padding-block: calc(var(--top) + 68px) 32px; }
   .play-screen:has([data-intro]) { padding-top: calc(var(--top) + 123px); }
   .intro { top: calc(var(--top) + 54px); gap: 8px; }
+  .intro.collect {
+    --start-x: calc(50% + 33px);
+    --start-y: calc(var(--top) + 84px);
+    max-width: calc(100% - 2 * var(--gutter) - 66px);
+    padding-right: 10px;
+  }
+  .play-screen:has([data-intro="modulo"]) { padding-top: calc(var(--top) + 152px); }
+  .play-screen:has([data-intro="modulo"]) .collect { --start-y: calc(var(--top) + 98px); }
   .flyby { gap: 0; }
   .plane { width: 65px; }
   .flyby .message { font-size: .9rem; padding-block: 7px; }
