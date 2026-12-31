@@ -3,7 +3,9 @@ import { once } from "node:events";
 import { after, before, test } from "node:test";
 
 import { app } from "../server/app.js";
-import { DEFAULT_ORDER, PUZZLES } from "../server/puzzles.js";
+import { compileLevel } from "../server/engine.js";
+import { LEVELS } from "../server/puzzles.js";
+import type { Position } from "../shared/game.js";
 
 const server = app.listen(0, "127.0.0.1");
 let base: string;
@@ -17,35 +19,51 @@ before(async () => {
 
 after(() => server.close());
 
-function evaluate(puzzleId: unknown, order: unknown) {
-  return fetch(`${base}/eval`, {
+function play(body: unknown) {
+  return fetch(`${base}/play`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ puzzleId, order })
+    body: JSON.stringify(body)
   });
 }
 
-test("catalog and puzzle details keep solutions private and playable", async () => {
-  const summaries = await (await fetch(`${base}/puzzles`)).json();
-  assert.deepEqual(summaries, PUZZLES.map(({ id, title }) => ({ id, title })));
-  for (const { id, title, expression, solutionOrder } of PUZZLES) {
-    const detail = await (await fetch(`${base}/puzzles/${id}`)).json();
-    const { result } = await (await evaluate(id, solutionOrder.split(","))).json();
-    assert.match(result, /^-?\d+(\/\d+)?$/);
-    assert.deepEqual(detail, { id, title, expression, target: result, defaultOrder: DEFAULT_ORDER });
-    const initial = await (await evaluate(id, detail.defaultOrder)).json();
-    assert.notEqual(initial.result, result, `Puzzle ${id} already solved`);
+test("only a valid sequence of wins can open the next level", async () => {
+  const start = LEVELS[0].initial;
+  assert.equal((await fetch(`${base}/puzzles/20`)).status, 404);
+  assert.equal((await play({ history: [], id: 4 })).status, 403);
+  assert.equal((await play({ history: [start] })).status, 409);
+  assert.equal((await play({ history: [null] })).status, 409);
+  assert.equal((await play({ history: 52 })).status, 400);
+  for (const change of [{ order: "++" }, { colors: "BG" }, { slots: "+" }, { group: 0 }, { tie: 0 }, { right: true }]) {
+    assert.equal((await play({ history: [], position: { ...start, ...change } })).status, 400);
   }
+  const history = [{ ...start, order: "+-" }, null];
+  assert.deepEqual(await (await play({ history })).json(), { validThrough: 1 });
 });
 
-test("invalid ids and operator permutations are rejected", async () => {
-  assert.equal((await fetch(`${base}/puzzles/1oops`)).status, 400);
-  assert.equal((await fetch(`${base}/puzzles/9999`)).status, 404);
-  assert.equal((await evaluate(9999, DEFAULT_ORDER)).status, 404);
-  for (const id of [null, true, 1.5, [1]]) {
-    assert.equal((await evaluate(id, DEFAULT_ORDER)).status, 400);
+test("play the entire campaign through the API, including locks and finish", async () => {
+  const history: Position[] = [];
+  for (const level of LEVELS) {
+    const current = await (await play({ history })).json();
+    assert.deepEqual(current.level, level);
+    assert.equal(current.solved, false);
+    const states = await compileLevel(level);
+    const win = [...states.values()].find(state => state.solved);
+    assert(win, `Unsolvable level ${level.id}`);
+    const position = win.position;
+    if (level.fixed && level.initial.colors) {
+      const key = level.fixed === "colors" ? "colors" : "order";
+      const invalid = { ...position, [key]: [...position[key]].reverse().join("") };
+      assert.equal((await play({ history, position: invalid })).status, 400);
+    }
+    if (level.limit) {
+      assert.equal((await play({ history, position: { ...position, moves: [] } })).status, 400);
+      assert.equal((await play({ history, position: { ...position, moves: [position.order] } })).status, 400);
+    }
+    const response = await (await play({ history, position, id: level.id })).json();
+    assert.equal(response.solved, true);
+    assert.deepEqual(response.results, level.rows.map(r => r.target));
+    history.push(position);
   }
-  for (const order of [null, "*,/,+,-", ["+"], ["+", "+", "*", "/"], ["-", "^", "*", "/"]]) {
-    assert.equal((await evaluate(1, order)).status, 400);
-  }
+  assert.deepEqual(await (await play({ history })).json(), { level: null, total: LEVELS.length });
 });

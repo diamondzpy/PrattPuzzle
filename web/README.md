@@ -1,36 +1,30 @@
-# PrattPuzzle Frontend (React)
+# Developing PrattPuzzle
 
-## Prerequisites
+Follow the [local setup](../README.md#run-locally) first. From this directory, run `npm run dev` for Vite and Express, `npm test` for the regression suite and `npm run build` for the production build. Set `NODE_ENV=production` when running `npm start` to serve the built React app from Express.
 
-- Node.js 20.x starting at 20.19, or 22.12 and newer
-- Built engine executable at `engine/build/pratt_eval`
+## Adding a level
 
-Build the engine from the repository root.
+Append a call to `level(expression, target, order, options)` in [server/puzzles.ts](server/puzzles.ts). The order string contains each active symbol once, highest priority first. For example, this board starts at 26 and reaches 40 when blue moves ahead of green.
 
-```bash
-cmake -S engine -B engine/build
-cmake --build engine/build
+```ts
+level("8*3+2", 40, "*+", { colors: "GB", paint: "GB", fixed: "operators" })
 ```
 
-## Run
+- `paint` assigns one color per **occurrence** of a binary operator, from left to right. `colors` orders the colors. B, G and V correspond to blue circles, green triangles and violet diamonds. Color always wins over symbol priority.
+- `fixed` freezes the entire color or operator row. Omit it to let both move. `locked` fixes a single operator at its starting index. `limit` bounds the number of operator drags from reset.
+- `amp` defines `&` and `diamond` defines `@` (shown as ◇). Variables `a` and `b` are the evaluated left and right values. Definitions use ordinary multiplication, division and remainder before addition and subtraction. Only the built-in arithmetic grammar is accepted, with no recursive definitions.
+- For editable definitions, put `?` at each editable operator, supply one initial character per slot in `slots` and give the allowed symbols in `choices`. Operators can be reused. Slots are filled left to right, starting with the ampersand definition.
+- `second` takes another expression, target and optional paint string. Both equations use the same controls and must match simultaneously.
+- `allowRight` switches the direction of equal-priority operations. `allowTie` joins adjacent priorities in a fixed row. `allowGroup` puts parentheses around one adjacent pair in a flat expression. Postfix `!` binds before binary operations.
 
-```bash
-cd web
-npm install
-npm run dev
-```
+Keep the number of keys and slots small. Each movable row contributes a factorial number of permutations and each slot multiplies the total by its number of choices. Test the starting state, solvability, necessity of each control and independence of multiple targets with `npm test`.
 
-- React app: `http://localhost:5173`
-- API server: `http://localhost:3001`
+## Evaluation and saves
 
-## Development notes
+The server enumerates legal positions lazily and passes one batch per level to `engine/build/pratt_eval --batch`. Each tab-separated record contains an expression, priority order, paint, color order, two resolved formulas and a direction. An equals sign ties adjacent priorities. The API caches the evaluated table per level and uses the position as a lookup key. Restart the API after rebuilding the engine.
 
-- Run `npm test` from `web/` to check the engine and API.
-- Run `npm run build` to type-check and build both parts of the web app.
-- The API caches successful evaluations in memory by puzzle ID and operator order. Restart the API after rebuilding the C++ engine to clear cached results.
+Results are reduced fractions. Modulus returns the nonnegative remainder for integers with a nonzero divisor. Division by zero, invalid modulus, invalid factorials and out-of-range intermediate arithmetic yield `Undefined`. A player can keep moving keys after an undefined result.
 
-## Controls
+The production game endpoint is `POST /api/play`. Send `{ "history": [] }` to begin. Each entry in `history` is a winning position for the corresponding level. Pass an optional `position` for the current attempt. The server checks every prior win, enforces the level's available states and verifies the drag sequence for move-limited levels. It returns the current level and results, or a null level after the last win.
 
-Drag the operator keys to reorder them. With a keyboard, focus a key, press Space, move it with the arrow keys, and press Space again to drop it. Escape cancels a move.
-
-Opening How to play during a puzzle preserves the current order. Solved puzzles and the light or dark theme preference are stored in browser `localStorage`.
+The browser stores the history and current attempt under `pratt-campaign-v1`. A damaged save resumes from its valid prefix. The old selector save is untouched. Appending levels preserves earlier progress. Changing earlier levels may invalidate existing solutions. No account or server-side session is required.

@@ -1,77 +1,68 @@
 import express, { type Response } from "express";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { createEvaluator } from "./engine.js";
-import { DEFAULT_ORDER, PUZZLES } from "./puzzles.js";
+import { positionKey, type Level, type Position } from "../shared/game.js";
+import { compileLevel, validMoves, webDir } from "./engine.js";
+import { LEVELS } from "./puzzles.js";
 
-const serverRoot = fileURLToPath(new URL("../", import.meta.url));
-const webDir = path.basename(serverRoot) === "dist-server" ? path.dirname(serverRoot) : serverRoot;
-const evaluate = createEvaluator(path.resolve(webDir, "../engine/build/pratt_eval"));
+const cache = new Map<number, ReturnType<typeof compileLevel>>();
 
-const summaries = PUZZLES.map(({ id, title }) => ({ id, title }));
-const puzzlesById = new Map(PUZZLES.map((puzzle) => [puzzle.id, puzzle]));
-
-function validOrder(order: unknown): order is string[] {
-  return (
-    Array.isArray(order) &&
-    order.length === DEFAULT_ORDER.length &&
-    new Set(order).size === order.length &&
-    order.every((op) => DEFAULT_ORDER.includes(op))
-  );
-}
-
-function findPuzzle(value: unknown, res: Response) {
-  const id = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
-  if (typeof id !== "number" || !Number.isSafeInteger(id)) {
-    res.status(400).send("Bad puzzle id");
-    return;
+async function lookup(level: Level, position: Position) {
+  if (!position || typeof position !== "object" || !validMoves(level, position)) return;
+  let table = cache.get(level.id);
+  if (!table) {
+    table = compileLevel(level).catch(error => {
+      cache.delete(level.id);
+      throw error;
+    });
+    cache.set(level.id, table);
   }
-  const puzzle = puzzlesById.get(id);
-  if (!puzzle) res.status(404).send("Puzzle not found");
-  return puzzle;
+  return (await table).get(positionKey(position));
 }
 
 export const app = express();
 app.use(express.json());
 
-app.get("/api/puzzles", (_req, res) => {
-  res.json(summaries);
-});
-
-app.get("/api/puzzles/:id", async (req, res) => {
-  const puzzle = findPuzzle(req.params.id, res);
-  if (!puzzle) return;
-
-  try {
-    const target = await evaluate(puzzle, puzzle.solutionOrder);
-    res.json({
-      id: puzzle.id,
-      title: puzzle.title,
-      expression: puzzle.expression,
-      target,
-      defaultOrder: DEFAULT_ORDER
-    });
-  } catch (error) {
-    console.error(`Cannot evaluate puzzle ${puzzle.id}`, error);
-    res.status(500).send("Puzzle config error: could not evaluate target");
+async function sendTurn(res: Response, level: Level, position: Position = level.initial) {
+  const evaluation = await lookup(level, position);
+  if (!evaluation) {
+    res.status(400).send("Invalid move.");
+    return;
   }
-});
+  const { results, solved } = evaluation;
+  res.json({ level, total: LEVELS.length, results, solved });
+}
 
-app.post("/api/eval", async (req, res) => {
-  const puzzle = findPuzzle(req.body?.puzzleId, res);
-  if (!puzzle) return;
-
-  const order = req.body?.order;
-  if (!validOrder(order)) {
-    res.status(400).send("Bad order");
+// A save is a sequence of winning positions. No client-supplied level number
+// grants access, and changing machines on Render does not invalidate a save.
+app.post("/api/play", async (req, res) => {
+  const { history, position, id } = req.body ?? {};
+  if (!Array.isArray(history) || history.length > LEVELS.length) {
+    res.status(400).send("Invalid save.");
     return;
   }
 
-  const result = await evaluate(puzzle, order.join(",")).catch(() => "Error");
-  res.json({ result });
+  for (const [index, win] of history.entries()) {
+    if (!(await lookup(LEVELS[index], win))?.solved) {
+      res.status(409).json({ validThrough: index });
+      return;
+    }
+  }
+
+  const level = LEVELS[history.length];
+  if (id !== undefined && id !== level?.id) {
+    res.status(403).send("Level locked.");
+    return;
+  }
+  if (!level) {
+    res.json({ level: null, total: LEVELS.length });
+    return;
+  }
+
+  await sendTurn(res, level, position);
 });
 
+app.use("/api", (_req, res) => { res.sendStatus(404); });
 if (process.env.NODE_ENV === "production") {
   const distPath = path.join(webDir, "dist");
   app.use(express.static(distPath));

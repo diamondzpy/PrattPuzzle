@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { createEvaluator, runBatch } from "../server/engine.js";
-import { PUZZLES } from "../server/puzzles.js";
+import { compileLevel, runBatch, validMoves } from "../server/engine.js";
+import { positionKey } from "../shared/game.js";
+import { LEVELS } from "../server/puzzles.js";
 
 const executable = fileURLToPath(new URL("../../engine/build/pratt_eval", import.meta.url));
 
@@ -55,18 +56,29 @@ test("definitions, exact fractions, modulus, grouping, unary operators and ties"
     "15", "0", "20", "24", "1", "Undefined"]);
 });
 
-test("concurrent evaluations share work, successes persist and failures can retry", async () => {
-  const evaluate = createEvaluator(executable);
-  const puzzle = PUZZLES[0];
-  const target = evaluate(puzzle, puzzle.solutionOrder);
-  assert.equal(evaluate(puzzle, puzzle.solutionOrder), target);
-  assert.equal(await target, "30");
-  assert.equal(evaluate(puzzle, puzzle.solutionOrder), target);
-  assert.equal(await evaluate(puzzle, "*,/,+,-"), "-9647/333");
-
-  const failed = evaluate(puzzle, "invalid");
-  await assert.rejects(failed);
-  const retry = evaluate(puzzle, "invalid");
-  assert.notEqual(retry, failed);
-  await assert.rejects(retry);
+test("every level starts unsolved, has a solution and needs its new mechanics", async () => {
+  let total = 0;
+  for (const level of LEVELS) {
+    const table = await compileLevel(level);
+    total += table.size;
+    const initial = table.get(positionKey(level.initial));
+    assert(initial && !initial.solved && !initial.results.includes("Undefined"), `Start of ${level.id}`);
+    const wins = [...table.values()].filter(entry => entry.solved);
+    assert(wins.length, `No solution for ${level.id}`);
+    if (level.rows.length > 1) {
+      level.rows.forEach(({ target }, i) => {
+        const matching = [...table.values()].filter(s => s.results[i] === target);
+        assert(matching.length > wins.length, `Level ${level.id} can ignore the other target`);
+      });
+    }
+    for (const { position: win } of wins) {
+      assert(validMoves(level, win));
+      for (const key of ["order", "colors", "slots", "right", "tie", "group"] as const) {
+        if ([...table.values()].some(s => s.position[key] !== level.initial[key])) {
+          assert.notEqual(win[key], level.initial[key], `Level ${level.id} bypasses ${key}`);
+        }
+      }
+    }
+  }
+  console.log(`Checked ${total} legal positions across ${LEVELS.length} levels`);
 });

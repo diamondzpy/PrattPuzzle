@@ -1,121 +1,100 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-
+import { positionKey, type Level, type Position } from "../../shared/game";
 import { BackButton } from "../components/BackButton";
+import { Controls } from "../components/Controls";
 import { Dialog } from "../components/Dialog";
-import { Guide } from "../components/Guide";
 import { Equation, Results } from "../components/Equation";
+import { Guide } from "../components/Guide";
 import { Icon } from "../components/Icons";
-import { OperatorRow } from "../components/OperatorRow";
-import { evaluatePuzzle, fetchPuzzleDetail } from "../lib/api";
-import { PUZZLES_PER_PAGE, readPage } from "../lib/pagination";
-import { markPuzzleSolved } from "../lib/storage";
-import type { PuzzleDetail } from "../lib/types";
-import { usePuzzles } from "../lib/usePuzzles";
+import { useCampaign } from "../lib/useCampaign";
 
 export function PuzzleScreen() {
-  const { id } = useParams();
-  const [searchParams] = useSearchParams();
-  const puzzleId = id && /^\d+$/.test(id) ? Number(id) : NaN;
-  const valid = Number.isSafeInteger(puzzleId) && puzzleId > 0;
-  const inferredPage = valid ? Math.ceil(puzzleId / PUZZLES_PER_PAGE) : 1;
-  const fromPage = readPage(searchParams.get("fromPage"), inferredPage);
+  const { turn, position, move, finished, restart, error, retry } = useCampaign();
 
   return (
-    <main className="screen">
-      <BackButton to={`/puzzles?page=${fromPage}`} />
-      {valid ? <Puzzle key={puzzleId} id={puzzleId} /> : <p role="alert">Bad puzzle id.</p>}
+    <main className="screen play-screen">
+      <BackButton />
+      {finished ? (
+        <section className="finish">
+          <span className="success-mark"><Icon name="trophy" size={36} /></span>
+          <h1>All levels solved</h1>
+          <button className="primary-button" onClick={restart}>Play again <Icon name="reset" /></button>
+        </section>
+      ) : error ? (
+        <section>
+          <p role="alert">Couldn’t load the level.</p>
+          <button className="text-button" onClick={retry}><Icon name="reset" /> Retry</button>
+        </section>
+      ) : turn && position ? (
+        <Board key={turn.level.id} {...turn} position={position} move={move} />
+      ) : (
+        <div className="loader" role="status" aria-label="Loading level" />
+      )}
     </main>
   );
 }
 
-function Puzzle({ id }: { id: number }) {
-  const [puzzle, setPuzzle] = useState<PuzzleDetail | null>(null);
-  const [error, setError] = useState("");
+type BoardProps = {
+  level: Level;
+  position: Position;
+  results: string[];
+  solved: boolean;
+  move: (state: Position) => void;
+};
+
+function Board({ level, position, results, solved, move }: BoardProps) {
+  const [guide, setGuide] = useState(false);
+  const [resetCount, setResetCount] = useState(0);
+  const dual = level.rows.length > 1;
+  const compact = dual || level.initial.colors || level.amp;
+  const changed = position.moves.length > 0 || positionKey(position) !== positionKey(level.initial);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchPuzzleDetail(id, controller.signal)
-      .then(setPuzzle)
-      .catch((err) => {
-        if (!controller.signal.aborted) setError(err.message);
-      });
-    return () => controller.abort();
-  }, [id]);
+    window.scrollTo(0, 0);
+  }, []);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!puzzle) return <div className="loader" role="status" aria-label="Loading puzzle" />;
-  return <PuzzleBoard puzzle={puzzle} />;
-}
-
-function PuzzleBoard({ puzzle }: { puzzle: PuzzleDetail }) {
-  const [order, setOrder] = useState(puzzle.defaultOrder);
-  const [result, setResult] = useState("");
-  const [error, setError] = useState("");
-  const [dialog, setDialog] = useState<"guide" | "solved" | null>(null);
-  const { puzzles } = usePuzzles();
-  const next = puzzles?.find(({ id }) => id > puzzle.id);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    evaluatePuzzle(puzzle.id, order, signal)
-      .then(({ result }) => {
-        if (signal.aborted) return;
-        setResult(result);
-        if (result === puzzle.target) {
-          markPuzzleSolved(puzzle.id);
-          setDialog("solved");
-        }
-      })
-      .catch((err) => {
-        if (!signal.aborted) setError(err.message);
-      });
-    return () => controller.abort();
-  }, [puzzle, order]);
-
-  function reorder(next: string[]) {
-    setError("");
-    setResult("");
-    setOrder(next);
+  function change(patch: Partial<Position>) {
+    move({ ...position, ...patch });
   }
 
   return (
-    <section className="board">
-      <h1>{puzzle.title}</h1>
-      <Equation expression={puzzle.expression} />
-      <Results target={puzzle.target} result={result} />
-      <OperatorRow order={order} onChange={reorder} />
-      <div className="board-actions">
-        <button type="button" className="text-button"
-          disabled={order.join() === puzzle.defaultOrder.join() && !error}
-          onClick={() => reorder([...puzzle.defaultOrder])}>
-          <Icon name="reset" size={17} /> Reset
-        </button>
-        <button className="text-button" type="button" onClick={() => setDialog("guide")}>
-          <Icon name="help" size={18} /> How to play
-        </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {dialog && (
-        <Dialog onClose={() => setDialog(null)}>
-          {dialog === "guide" ? (
+    <>
+      <section className={`board${compact ? " compact" : ""}${solved ? " won" : ""}`}>
+        <h1 aria-live="polite">
+          {solved && <Icon name="check" />} Level {level.id}{solved && " solved"}
+        </h1>
+        <div className={dual ? "equations dual" : "equations"}>
+          {level.rows.map(({ expression, paint, target }, index) => (
+            <div key={index} className="problem">
+              <Equation expression={expression} paint={paint} group={position.group}
+                onGroup={level.allowGroup ? group => change({ group }) : undefined} />
+              <Results target={target} result={results[index]} />
+            </div>
+          ))}
+        </div>
+        <div inert={solved}>
+          <Controls key={resetCount} level={level} position={position} change={change} />
+          <div className="board-actions">
+            <button className="text-button" disabled={!changed} onClick={() => {
+              setResetCount(value => value + 1);
+              move(level.initial);
+            }}>
+              <Icon name="reset" size={17} /> Reset
+            </button>
+            <button className="text-button" onClick={() => setGuide(true)}>
+              <Icon name="help" size={18} /> How to play
+            </button>
+          </div>
+        </div>
+        {guide && !solved && (
+          <Dialog onClose={() => setGuide(false)}>
             <div className="guide">
               <h2 id="dialog-title">How to play</h2>
-              <Guide />
+              <Guide level={level} />
             </div>
-          ) : (
-            <>
-              <span className="success-mark"><Icon name="check" size={34} /></span>
-              <h2 id="dialog-title">Puzzle solved</h2>
-              <Link className="primary-button" replace
-                to={next ? `/puzzles/${next.id}` : `/puzzles?page=${Math.ceil(puzzle.id / PUZZLES_PER_PAGE)}`}>
-                {next ? "Next puzzle" : "Puzzles"} <Icon name="arrow" />
-              </Link>
-            </>
-          )}
-        </Dialog>
-      )}
-    </section>
+          </Dialog>
+        )}
+      </section>
+    </>
   );
 }

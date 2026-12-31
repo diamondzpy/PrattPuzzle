@@ -116,17 +116,7 @@ h1, h2 { font-size: clamp(2.25rem, 5vw, 3.25rem); letter-spacing: -.045em; line-
 .back-button, .home-progress { left: var(--gutter); }
 .back-button { gap: 9px; font-weight: 570; }
 
-.progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 1rem;
-  font-weight: 560;
-  font-variant-numeric: tabular-nums;
-}
-.progress b, .progress svg { color: var(--ink); }
-.progress svg { margin-right: 4px; }
+.home-progress { gap: 9px; font-weight: 600; }
 
 .primary-button, .text-button, .icon-button {
   display: inline-flex;
@@ -183,19 +173,6 @@ h1, h2 { font-size: clamp(2.25rem, 5vw, 3.25rem); letter-spacing: -.045em; line-
 .home-content .primary-button { margin-top: clamp(28px, 5vh, 48px); }
 .home-content .text-button { margin-top: 20px; }
 
-.selection { width: min(100%, 680px); }
-.selection-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: clamp(22px, 4vh, 38px);
-}
-.puzzle-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(12px, 2.1vh, 20px) clamp(10px, 1.5vw, 16px);
-}
-
 .key {
   position: relative;
   display: grid;
@@ -207,23 +184,7 @@ h1, h2 { font-size: clamp(2.25rem, 5vw, 3.25rem); letter-spacing: -.045em; line-
   transition: box-shadow .16s, transform .16s, color .16s;
 }
 
-.puzzle-tile {
-  height: clamp(60px, 10vh, 94px);
-  font-size: clamp(1.1rem, 2.3vw, 1.55rem);
-  font-weight: 580;
-  letter-spacing: -.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.solved {
-  background: #ee581f;
-  color: white;
-  border-color: #e2531c;
-  --key-edge: #bf3e10;
-}
-.solved svg { position: absolute; right: 9%; top: 10%; stroke-width: 2.8; }
-
-.page-toolbar, .board-actions, .tip {
+.board-actions, .tip {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -247,8 +208,8 @@ h1, h2 { font-size: clamp(2.25rem, 5vw, 3.25rem); letter-spacing: -.045em; line-
   text-wrap: balance;
 }
 .expression-display.long { font-size: clamp(1.75rem, 4vw, 3.25rem); }
-.expression-display span { display: inline-block; white-space: nowrap; }
-.expression-display b {
+.expression-display .term { display: inline-block; white-space: nowrap; }
+.expression-display b, .expression-display button {
   color: var(--accent);
   margin-inline: .3em;
   font-weight: 500;
@@ -359,22 +320,17 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
 
 @media (hover: hover) {
   .back-button:hover, .text-button:enabled:hover, a.text-button:hover,
-  .icon-button:enabled:hover, .home-progress:hover .progress svg { color: var(--accent); }
+  .icon-button:enabled:hover { color: var(--accent); }
   .primary-button:hover { background: #ff6226; }
   .key:not(.dragging):hover {
     border-color: var(--accent);
     color: var(--accent);
   }
-  .puzzle-tile:hover { transform: translateY(-3px); }
-  .key.solved:hover { color: white; background: #ff6226; }
 }
 
 @media (max-width: 620px) {
   .home-content h1 { font-size: clamp(2.7rem, 12.8vw, 4.2rem); }
   .home-content p { font-size: clamp(.94rem, 4vw, 1.05rem); }
-  .puzzle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px 8px; }
-  .puzzle-tile { height: clamp(48px, 15vw, 78px); border-radius: 13px; }
-  .solved svg { width: 11px; height: 11px; top: 5%; }
   .expression-display, .expression-display.long { font-size: clamp(1.6rem, 8vw, 2.5rem); }
   .result-strip dd { font-size: clamp(1.15rem, 5.8vw, 1.6rem); }
   .board .operator-row { gap: 2.6vw; }
@@ -386,10 +342,205 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
   .screen { padding-block: 80px 36px; }
   .key-art { width: 156px; }
   .operator-chip { flex-basis: 68px; }
-  .board .operator-row, .board-actions { margin-top: 24px; }
+  .board-actions { margin-top: 24px; }
   .home-content .text-button { margin-top: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Campaign */
+:root {
+  --blue: #2467cc;
+  --green: #13835d;
+  --violet: #8554bf;
+}
+:root:has(.theme-switch[aria-checked="true"]) {
+  --blue: #73b0ff;
+  --green: #53d4a0;
+  --violet: #c99bfd;
+}
+[data-color="B"] { --paint: var(--blue); }
+[data-color="G"] { --paint: var(--green); }
+[data-color="V"] { --paint: var(--violet); }
+
+.board h1 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4em;
+  font-variant-numeric: tabular-nums;
+}
+.controls, .definitions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.controls { gap: 22px; margin-top: clamp(36px, 7vh, 72px); }
+.controls .operator-row { width: 100%; margin-top: 0; }
+.special-op { font-size: clamp(1.8rem, 6.8vw, 3.1rem); font-weight: 660; line-height: 1; }
+.board .operator-chip:disabled { opacity: 1; background: var(--switch); color: var(--muted); }
+.operator-chip:disabled::after { display: none; }
+.operator-chip:disabled > svg:last-child { position: absolute; bottom: 7%; }
+.undefined { font-size: 1.1rem; font-weight: 530; }
+.compact .expression-display { margin: clamp(18px, 3vh, 34px) auto; }
+.compact .controls { margin-top: clamp(24px, 4vh, 44px); }
+.compact .board-actions { margin-top: clamp(20px, 3.5vh, 38px); }
+.compact .operator-chip { flex-basis: clamp(60px, 10vh, 92px); border-radius: 16px; }
+.compact .special-op { font-size: clamp(1.55rem, 5vh, 2.7rem); }
+.compact .operator-row { gap: min(3vw, 15px); }
+.compact .operator { width: 48%; }
+
+/* A shape supplements each color, both on the board and on the keys. */
+.color-mark {
+  display: inline-block;
+  width: 40%;
+  aspect-ratio: 1;
+  background: var(--paint);
+}
+.color-mark[data-color="B"] { border-radius: 50%; }
+.color-mark[data-color="G"] { clip-path: polygon(50% 0, 100% 93%, 0 93%); }
+.color-mark[data-color="V"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.expression-display b[data-color] { position: relative; color: var(--paint); }
+.expression-display .color-mark {
+  width: .18em;
+  min-width: 7px;
+  position: absolute;
+  top: 92%;
+  left: 50%;
+  transform: translateX(-40%);
+}
+.painted { line-height: 1.6; }
+.operator-chip.dragging:has(.color-mark) {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: 0 6px var(--key-edge), 0 16px 24px rgb(var(--shadow) / .18);
+}
+.fixed-row, .fixed-row > span, .tie-row, .tie-row > span, .rule-button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+.fixed-row .color-mark { width: 19px; }
+.fixed-row svg { color: var(--muted); }
+.rule-button, .tie-row button { min-height: 48px; font-size: 1rem; padding: 0 20px; }
+.tie-row, .tie-row > span { font-size: 2.2rem; }
+.tie-row button { font-size: 1.5rem; }
+.remaining { color: var(--muted); font-size: .95rem; }
+.expression-display button { border-bottom: 2px dashed var(--accent); min-width: 1em; }
+.expression-display button[aria-pressed="true"] { color: var(--green); border-color: var(--green); }
+
+/* A definition uses ordinary arithmetic, independent of the draggable row. */
+.definitions { gap: 8px; }
+.formula, .choices { display: flex; align-items: center; justify-content: center; }
+.formula {
+  gap: .25em;
+  font-weight: 520;
+  font-size: clamp(1.2rem, 3.2vw, 1.75rem);
+  white-space: nowrap;
+}
+.formula i { font: italic 1.12em Georgia, serif; }
+.formula b { color: var(--accent); }
+.slot {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--switch);
+  border: 2px dashed var(--line);
+  font-weight: 670;
+}
+.slot[aria-pressed="true"], .slot.over {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #ef541d0d;
+}
+.slot.over { border-style: solid; }
+.choices { gap: 12px; }
+.choice {
+  width: 48px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 1.6rem;
+  font-weight: 570;
+  cursor: grab;
+  touch-action: none;
+}
+.choice.dragging { z-index: 1; color: var(--accent); cursor: grabbing; }
+
+.dual { margin-top: 16px; }
+.dual .problem {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  max-width: 760px;
+  margin: auto;
+  padding-block: 18px;
+}
+.dual .problem + .problem { border-top: 1px solid var(--line); }
+.dual .expression-display { font-size: clamp(1.6rem, 3.3vw, 2.6rem); margin: 0; }
+.dual dd { font-size: 1.5rem; }
+.dual dt { font-size: .7rem; }
+.dual .undefined, .result-strip dd.undefined { font-size: 1rem; }
+.matched dd, .matched > div:first-child dd, .board.won h1 { color: var(--green); }
+.won { animation: leave 1.05s ease-in both !important; }
+.won .result-strip { animation: success .45s ease-out; }
+.won .board-actions { visibility: hidden; }
+.finish h1 { margin: 24px 0 40px; }
+.finish .success-mark { width: 84px; }
+@keyframes leave {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes success { 50% { transform: scale(1.045); } }
+
+@media (max-width: 680px) {
+  .play-screen { padding-block: calc(var(--top) + 68px) 32px; }
+  .dual .problem { grid-template-columns: 1fr; padding-block: 10px; gap: 10px; }
+  .dual .expression-display { font-size: 1.65rem; }
+  .dual dd { font-size: 1.15rem; margin-top: 1px; }
+  .dual dt { font-size: .63rem; }
+  .dual { margin-top: 6px; }
+  .compact .controls { margin-top: 22px; gap: 17px; }
+  .compact .operator-chip { flex-basis: 66px; }
+  .compact .special-op { font-size: 1.85rem; }
+  .compact .operator-chip::after { bottom: 7%; }
+  .compact .board-actions { margin-top: 18px; }
+  .slot { min-width: 38px; height: 38px; }
+  .formula { gap: .2em; }
+}
+@media (max-height: 650px) {
+  .compact .controls { gap: 14px; margin-top: 18px; }
+  .compact .operator-chip { flex-basis: 56px; }
+  .compact .board-actions { margin-top: 16px; }
+  .compact .special-op { font-size: 1.6rem; }
+  .compact .expression-display { margin-block: 12px; }
+  .dual .expression-display { margin: 0; }
+  .controls { margin-top: 25px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board.won { animation: none !important; }
+}
+
+/* Keep the densest boards within reach, even with two target rows. */
+@media (min-width: 681px) {
+  .play-screen:has(.dual) { padding-block: calc(var(--top) + 56px) 34px; }
+  .dual .problem { padding-block: 10px; }
+  .board:has(.dual) .controls { gap: 16px; margin-top: 22px; }
+  .board:has(.dual) .operator-chip { flex-basis: clamp(54px, 8.6vh, 78px); }
+  .board:has(.dual) .special-op { font-size: 1.95rem; }
+  .board:has(.dual) .board-actions { margin-top: 20px; }
+}
+@media (max-width: 680px) and (max-height: 760px) {
+  .dual .problem { gap: 4px; padding-block: 6px; }
+  .dual .expression-display { font-size: 1.4rem; }
+  .compact .controls { gap: 13px; margin-top: 14px; }
+  .compact .operator-chip { flex-basis: 55px; }
+  .compact .special-op { font-size: 1.55rem; }
+  .board:has(.dual) .board-actions { margin-top: 12px; }
+  .formula { font-size: 1.1rem; }
 }

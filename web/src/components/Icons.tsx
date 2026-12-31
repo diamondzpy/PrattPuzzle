@@ -1,4 +1,7 @@
+import { symbols } from "../../shared/game";
+
 const paths = {
+  lock: "M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3",
   arrow: "M4 12h16m-7-7 7 7-7 7",
   back: "M20 12H4m7-7-7 7 7 7",
   check: "m4.5 12.5 5 5 10-11",
@@ -20,6 +23,7 @@ export function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: num
 }
 
 export function Operator({ op }: { op: string }) {
+  if (!"+-*/".includes(op)) return <span aria-hidden="true" className="special-op">{symbols[op]}</span>;
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true" className="operator">
       <g transform={op === "*" ? "rotate(45 20 20)" : undefined} fill="currentColor">

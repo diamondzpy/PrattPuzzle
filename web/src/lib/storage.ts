@@ -1,28 +1,31 @@
-// Bump this when puzzle content is replaced so old solved state does not leak.
-const SOLVED_KEY = "pratt-puzzle-solved-v3-batch2";
+import type { Position } from "../../shared/game";
 
-type SolvedMap = Record<string, true>;
+// The previous level selector had unrelated puzzles and a different save key.
+const KEY = "pratt-campaign-v1";
+export type Save = { history: Position[]; position?: Position; finished?: boolean };
+let session: Save = { history: [] };
+let memoryOnly = false;
 
-export function readSolvedPuzzles(): SolvedMap {
+export function readSave(): Save {
+  if (memoryOnly) return session;
   try {
-    const raw = localStorage.getItem(SOLVED_KEY);
-    const parsed = raw && JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed;
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (Array.isArray(data?.history)) return data;
     }
   } catch {
-    // Storage may be unavailable or contain invalid JSON.
+    // Keep playing in memory if storage is disabled or the data isn't JSON.
   }
-  return {};
+  return session;
 }
 
-export function markPuzzleSolved(id: number): void {
-  const solved = readSolvedPuzzles();
-  if (solved[id] === true) return;
-  solved[id] = true;
+export function writeSave(save: Save) {
+  session = save;
   try {
-    localStorage.setItem(SOLVED_KEY, JSON.stringify(solved));
+    localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
-    // Completing a puzzle should still work when storage is disabled or full.
+    // Some browsers allow reads but reject writes.
+    memoryOnly = true;
   }
 }

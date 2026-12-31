@@ -1,77 +1,68 @@
 # PrattPuzzle
 
-PrattPuzzle is a puzzle game where you solve arithmetic expressions by changing operator precedence.
+Change the order of arithmetic operations to hit a target. Each solved level leads straight to the next.
 
-## Live demo
+[Play the live demo](https://prattpuzzle.onrender.com/)
 
-The live project demo is available at https://prattpuzzle.onrender.com/
+## Playing
 
-## Overview
+Start at Level 1. Drag a key farther left to give it higher priority. For keyboard play, focus a key, press Space, use the arrow keys, then press Space again. Escape cancels a drag.
 
-- Math expressions are usually evaluated by order of "PEMDAS" or "BEDMAS"
-- In PrattPuzzle, you control the order of evaluation
-- Drag operators (`+`, `-`, `*`, `/`) to set custom precedence
-- Instant result updates as you reorder operators
-- A variety of puzzles with unique targets
+The game saves your progress in this browser. **Continue** resumes your current level and arrangement. **Reset** restores just that level. Open **How to play** during a level for its rules.
 
-## Gameplay
-
-1. Open the game and click `Start`
-2. Choose a puzzle from the list
-3. Drag operator chips to reorder precedence
-4. Check the result shown under `Current`
-5. Match the `Target` to solve
+| Levels | What changes |
+| --- | --- |
+| 1–3 | Reorder addition and subtraction |
+| 4–8 | Use all four arithmetic operators |
+| 9–13 | Work with remainders |
+| 14–18 | Apply color priority before symbol priority |
+| 19–23 | Reorder colors, then both rows |
+| 24–33 | Use custom operators, then combine two definitions |
+| 34–38 | Build definitions by placing operators in slots |
+| 39–45 | Match two targets with one arrangement |
+| 46–52 | Solve variations with locks, move limits, associativity, ties, parentheses and factorials |
 
 ## Screenshots
 
 ![Home](screenshots/home.png)
-![Puzzle Select](screenshots/puzzle_select.png)
-![Puzzle Screen](screenshots/puzzle.png)
+![Color priority](screenshots/colors.png)
+![Custom definitions and two targets](screenshots/definitions.png)
 
-## Install
+## Run locally
 
-Prerequisites
+Use Node.js 20.19+ in the 20.x line or 22.12+, npm, CMake 3.16+ and a C++17 compiler with checked arithmetic builtins such as Clang or GCC.
 
-- Node.js 20.x starting at 20.19, or 22.12 and newer
-- npm
-- CMake 3.16+
-- C++17 compiler
-
-Run these commands from the repository root.
+From the repository root, build the engine first.
 
 ```bash
 cmake -S engine -B engine/build
 cmake --build engine/build
 cd web
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173`. Vite proxies requests to the Express API on port 3001.
 
-## Verification
+## Verify
 
-After building the engine and installing dependencies, run these commands in `web/`.
+Run these commands from `web/` after rebuilding the C++ engine.
 
 ```bash
 npm test
 npm run build
 ```
 
-The tests exercise the C++ executable and start a temporary API server on localhost. The build type-checks both the React app and the API.
+The tests enumerate legal positions, check every level for unintended shortcuts and play through the campaign using the API. The build type-checks the React app and server.
 
-## Tech Stack
-
-- React + TypeScript + Vite
-- Express API (Node.js)
-- C++ Pratt parser/evaluator engine
-- `@dnd-kit` drag-and-drop
-
-## Project Structure
+## Project structure
 
 ```text
-engine/        C++ parsing/evaluation engine
-web/src/       React frontend
-web/server/    API server + puzzle data
-web/tests/     Engine and API regression tests
+engine/        C++ Pratt parser and exact rational arithmetic
+web/server/    Campaign, validation and Express API
+web/shared/    Board state and rules shared by the client and server
+web/src/       React screens and drag-and-drop controls
+web/tests/     Engine, campaign and API regression tests
 ```
+
+See [the development guide](web/README.md) for the level format, evaluation rules and save model.
