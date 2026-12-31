@@ -1,25 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { Icon } from "./Icons";
 
-type Props = {
-  fallbackTo?: string;
-  useHistory?: boolean;
-};
-
-export function BackButton({ fallbackTo = "/", useHistory = true }: Props) {
-  const navigate = useNavigate();
-
-  function goBack() {
-    if (useHistory && window.history.length > 1) {
-      navigate(-1);
-      return;
-    }
-    navigate(fallbackTo);
-  }
-
+export function BackButton({ to = "/" }: { to?: string }) {
   return (
-    <button className="back-button" type="button" onClick={goBack}>
-      <span aria-hidden>🚪</span>
-      <span>Back</span>
-    </button>
+    <Link className="back-button" to={to}>
+      <Icon name="back" />
+      Back
+    </Link>
   );
 }

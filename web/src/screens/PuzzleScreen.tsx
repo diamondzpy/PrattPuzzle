@@ -1,66 +1,17 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  horizontalListSortingStrategy,
-  useSortable
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { BackButton } from "../components/BackButton";
+import { Dialog } from "../components/Dialog";
+import { Guide } from "../components/Guide";
+import { Equation, Results } from "../components/Equation";
+import { Icon } from "../components/Icons";
+import { OperatorRow } from "../components/OperatorRow";
 import { evaluatePuzzle, fetchPuzzleDetail } from "../lib/api";
 import { PUZZLES_PER_PAGE, readPage } from "../lib/pagination";
 import { markPuzzleSolved } from "../lib/storage";
 import type { PuzzleDetail } from "../lib/types";
-
-function prettifyOperator(op: string): string {
-  if (op === "*") {
-    return "×";
-  }
-  if (op === "/") {
-    return "÷";
-  }
-  return op;
-}
-
-function prettifyExpression(expression: string): string {
-  return expression
-    .replaceAll("*", " × ")
-    .replaceAll("/", " ÷ ")
-    .replaceAll("+", " + ")
-    .replaceAll("-", " - ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function OperatorChip({ id }: { id: string }) {
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id });
-
-  return (
-    <button
-      ref={setNodeRef}
-      type="button"
-      className="operator-chip"
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition
-      }}
-      {...attributes}
-      {...listeners}
-    >
-      {prettifyOperator(id)}
-    </button>
-  );
-}
+import { usePuzzles } from "../lib/usePuzzles";
 
 export function PuzzleScreen() {
   const { id } = useParams();
@@ -71,15 +22,9 @@ export function PuzzleScreen() {
   const fromPage = readPage(searchParams.get("fromPage"), inferredPage);
 
   return (
-    <main className="screen panel-screen">
-      <BackButton fallbackTo={`/puzzles?page=${fromPage}`} useHistory={false} />
-      <section className="panel">
-        {valid ? (
-          <Puzzle key={puzzleId} id={puzzleId} />
-        ) : (
-          <p className="error-message">Bad puzzle id.</p>
-        )}
-      </section>
+    <main className="screen">
+      <BackButton to={`/puzzles?page=${fromPage}`} />
+      {valid ? <Puzzle key={puzzleId} id={puzzleId} /> : <p role="alert">Bad puzzle id.</p>}
     </main>
   );
 }
@@ -98,8 +43,8 @@ function Puzzle({ id }: { id: number }) {
     return () => controller.abort();
   }, [id]);
 
-  if (error) return <p className="error-message">{error}</p>;
-  if (!puzzle) return <h1>Puzzle #...</h1>;
+  if (error) return <p role="alert">{error}</p>;
+  if (!puzzle) return <div className="loader" role="status" aria-label="Loading puzzle" />;
   return <PuzzleBoard puzzle={puzzle} />;
 }
 
@@ -107,8 +52,9 @@ function PuzzleBoard({ puzzle }: { puzzle: PuzzleDetail }) {
   const [order, setOrder] = useState(puzzle.defaultOrder);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
-  const [showSolvedModal, setShowSolvedModal] = useState(false);
-  const sensors = useSensors(useSensor(PointerSensor));
+  const [dialog, setDialog] = useState<"guide" | "solved" | null>(null);
+  const { puzzles } = usePuzzles();
+  const next = puzzles?.find(({ id }) => id > puzzle.id);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,7 +65,7 @@ function PuzzleBoard({ puzzle }: { puzzle: PuzzleDetail }) {
         setResult(result);
         if (result === puzzle.target) {
           markPuzzleSolved(puzzle.id);
-          setShowSolvedModal(true);
+          setDialog("solved");
         }
       })
       .catch((err) => {
@@ -128,56 +74,48 @@ function PuzzleBoard({ puzzle }: { puzzle: PuzzleDetail }) {
     return () => controller.abort();
   }, [puzzle, order]);
 
+  function reorder(next: string[]) {
+    setError("");
+    setResult("");
+    setOrder(next);
+  }
+
   return (
-    <>
-      <h1>Puzzle #{puzzle.id}: {puzzle.title}</h1>
-      {error && <p className="error-message">{error}</p>}
-      <p className="expression-display">{prettifyExpression(puzzle.expression)}</p>
-
-      <div className="result-strip">
-        <div>
-          <span>Target</span>
-          <strong>{puzzle.target}</strong>
-        </div>
-        <div>
-          <span>Current</span>
-          <strong>{result || "-"}</strong>
-        </div>
+    <section className="board">
+      <h1>{puzzle.title}</h1>
+      <Equation expression={puzzle.expression} />
+      <Results target={puzzle.target} result={result} />
+      <OperatorRow order={order} onChange={reorder} />
+      <div className="board-actions">
+        <button type="button" className="text-button"
+          disabled={order.join() === puzzle.defaultOrder.join() && !error}
+          onClick={() => reorder([...puzzle.defaultOrder])}>
+          <Icon name="reset" size={17} /> Reset
+        </button>
+        <button className="text-button" type="button" onClick={() => setDialog("guide")}>
+          <Icon name="help" size={18} /> How to play
+        </button>
       </div>
-
-      <div className="drag-panel">
-        <p>Drag operators to set precedence. Leftmost is highest priority.</p>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={({ active, over }) => {
-            if (!over || active.id === over.id) return;
-            const from = order.indexOf(String(active.id));
-            const to = order.indexOf(String(over.id));
-            setError("");
-            setResult("");
-            setOrder(arrayMove(order, from, to));
-          }}
-        >
-          <SortableContext items={order} strategy={horizontalListSortingStrategy}>
-            <div className="operator-row">
-              {order.map((op) => <OperatorChip key={op} id={op} />)}
+      {error && <p role="alert">{error}</p>}
+      {dialog && (
+        <Dialog onClose={() => setDialog(null)}>
+          {dialog === "guide" ? (
+            <div className="guide">
+              <h2 id="dialog-title">How to play</h2>
+              <Guide />
             </div>
-          </SortableContext>
-        </DndContext>
-      </div>
-
-      {showSolvedModal && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal">
-            <h2>Puzzle Solved</h2>
-            <p>You solved Puzzle #{puzzle.id}. Nice work.</p>
-            <button type="button" onClick={() => setShowSolvedModal(false)}>
-              Continue
-            </button>
-          </div>
-        </div>
+          ) : (
+            <>
+              <span className="success-mark"><Icon name="check" size={34} /></span>
+              <h2 id="dialog-title">Puzzle solved</h2>
+              <Link className="primary-button" replace
+                to={next ? `/puzzles/${next.id}` : `/puzzles?page=${Math.ceil(puzzle.id / PUZZLES_PER_PAGE)}`}>
+                {next ? "Next puzzle" : "Puzzles"} <Icon name="arrow" />
+              </Link>
+            </>
+          )}
+        </Dialog>
       )}
-    </>
+    </section>
   );
 }

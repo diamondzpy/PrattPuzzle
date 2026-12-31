@@ -29,11 +29,8 @@ npm run dev
 - Run `npm run build` to type-check and build both parts of the web app.
 - The API caches successful evaluations in memory by puzzle ID and operator order. Restart the API after rebuilding the C++ engine to clear cached results.
 
-## Screens
+## Controls
 
-- Home
-- How to play
-- Puzzle selection with 30 puzzles per page and arrow page controls
-- Puzzle gameplay with drag/drop precedence and solved modal
+Drag the operator keys to reorder them. With a keyboard, focus a key, press Space, move it with the arrow keys, and press Space again to drop it. Escape cancels a move.
 
-Solved puzzle state is stored in browser `localStorage`.
+Opening How to play during a puzzle preserves the current order. Solved puzzles and the light or dark theme preference are stored in browser `localStorage`.
