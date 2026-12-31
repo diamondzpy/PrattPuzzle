@@ -48,7 +48,7 @@ const campaign = [
   // 19–23 · Move the palette, then both rows
   level("8*3+2", 40, "*+", { intro: "palette", colors: "GB", paint: "GB", fixed: "operators" }),
   level("16-4*2+3", 11, "*+-", { colors: "BGV", paint: "BGV", fixed: "operators" }),
-  level("36/6-3+2*4", 20, "*/+-", { colors: "VGB", paint: "VBGB", fixed: "operators" }),
+  level("12-2*3-8/2-3*2+4", 36, "*/+-", { colors: "VGB", paint: "BGGVVBB", fixed: "operators" }),
   level("12-2*3+4*2", 38, "*-+", { colors: "BG", paint: "GGBB" }),
   level("4+6*3-2+5*4", -110, "+*-", { colors: "BGV", paint: "GBBVV" }),
 

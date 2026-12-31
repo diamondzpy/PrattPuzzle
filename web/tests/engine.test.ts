@@ -44,6 +44,15 @@ test("color dominates symbol, then symbols break ties within one color", async (
   ]), ["40", "26", "26", "40", "15"]);
 });
 
+test("level 21 distinguishes all six palettes and preserves previously saved wins", async () => {
+  const level = LEVELS[20];
+  const table = await compileLevel(level);
+  const previousWin = { ...level.initial, order: "*/+-", colors: "BVG" };
+  assert(table.get(positionKey(previousWin))?.solved);
+  assert.equal(table.size, 6);
+  assert.equal(new Set([...table.values()].map(entry => entry.results[0])).size, 6);
+});
+
 test("definitions, exact fractions, modulus, grouping, unary operators and ties", async () => {
   assert.deepEqual(await runBatch([
     "3&4+2\t+&\t\t\ta+2*b",

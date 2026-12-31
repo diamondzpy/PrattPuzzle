@@ -412,6 +412,7 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
   transform: translateX(-40%);
 }
 .painted { line-height: 1.6; }
+.painted.long { font-size: clamp(1.18rem, 6.35vw, 3.25rem); }
 .operator-chip.dragging:has(.color-mark) {
   background: var(--surface);
   border-color: var(--line);
