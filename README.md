@@ -19,7 +19,7 @@ The live project demo is available at https://prattpuzzle.onrender.com/
 1. Open the game and click `Start`
 2. Choose a puzzle from the list
 3. Drag operator chips to reorder precedence
-4. Pay to attention to `Current`, indicating your current result
+4. Check the result shown under `Current`
 5. Match the `Target` to solve
 
 ## Screenshots
@@ -30,13 +30,14 @@ The live project demo is available at https://prattpuzzle.onrender.com/
 
 ## Install
 
-Prerequisites:
-- Node.js 20+
+Prerequisites
+
+- Node.js 20.x starting at 20.19, or 22.12 and newer
 - npm
 - CMake 3.16+
 - C++17 compiler
 
-From repository root:
+Run these commands from the repository root.
 
 ```bash
 cmake -S engine -B engine/build
@@ -47,6 +48,17 @@ npm run dev
 ```
 
 Open `http://localhost:5173`.
+
+## Verification
+
+After building the engine and installing dependencies, run these commands in `web/`.
+
+```bash
+npm test
+npm run build
+```
+
+The tests exercise the C++ executable and start a temporary API server on localhost. The build type-checks both the React app and the API.
 
 ## Tech Stack
 
@@ -61,4 +73,5 @@ Open `http://localhost:5173`.
 engine/        C++ parsing/evaluation engine
 web/src/       React frontend
 web/server/    API server + puzzle data
+web/tests/     Engine and API regression tests
 ```

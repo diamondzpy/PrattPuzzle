@@ -1,31 +1,26 @@
 import type { PuzzleDetail, PuzzleSummary } from "./types";
 
-async function parseJson<T>(response: Response): Promise<T> {
+async function request<T>(url: string, options: RequestInit): Promise<T> {
+  const response = await fetch(url, options);
   if (!response.ok) {
     throw new Error(await response.text());
   }
-  return (await response.json()) as T;
+  return response.json();
 }
 
-export async function fetchPuzzleSummaries(): Promise<PuzzleSummary[]> {
-  return parseJson<PuzzleSummary[]>(await fetch("/api/puzzles"));
+export function fetchPuzzleSummaries(signal: AbortSignal) {
+  return request<PuzzleSummary[]>("/api/puzzles", { signal });
 }
 
-export async function fetchPuzzleDetail(id: number): Promise<PuzzleDetail> {
-  return parseJson<PuzzleDetail>(await fetch(`/api/puzzles/${id}`));
+export function fetchPuzzleDetail(id: number, signal: AbortSignal) {
+  return request<PuzzleDetail>(`/api/puzzles/${id}`, { signal });
 }
 
-export async function evaluatePuzzle(
-  puzzleId: number,
-  order: string[]
-): Promise<{ result: string }> {
-  return parseJson<{ result: string }>(
-    await fetch("/api/eval", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ puzzleId, order })
-    })
-  );
+export function evaluatePuzzle(puzzleId: number, order: string[], signal: AbortSignal) {
+  return request<{ result: string }>("/api/eval", {
+    signal,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ puzzleId, order })
+  });
 }

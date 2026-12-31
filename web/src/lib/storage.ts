@@ -3,29 +3,26 @@ const SOLVED_KEY = "pratt-puzzle-solved-v3-batch2";
 
 type SolvedMap = Record<string, true>;
 
-function readMap(): SolvedMap {
+export function readSolvedPuzzles(): SolvedMap {
   try {
     const raw = localStorage.getItem(SOLVED_KEY);
-    if (!raw) {
-      return {};
+    const parsed = raw && JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed;
     }
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object") {
-      return {};
-    }
-    return parsed as SolvedMap;
   } catch {
-    return {};
+    // Storage may be unavailable or contain invalid JSON.
   }
-}
-
-export function isPuzzleSolved(id: number): boolean {
-  const solvedMap = readMap();
-  return Boolean(solvedMap[String(id)]);
+  return {};
 }
 
 export function markPuzzleSolved(id: number): void {
-  const solvedMap = readMap();
-  solvedMap[String(id)] = true;
-  localStorage.setItem(SOLVED_KEY, JSON.stringify(solvedMap));
+  const solved = readSolvedPuzzles();
+  if (solved[id] === true) return;
+  solved[id] = true;
+  try {
+    localStorage.setItem(SOLVED_KEY, JSON.stringify(solved));
+  } catch {
+    // Completing a puzzle should still work when storage is disabled or full.
+  }
 }

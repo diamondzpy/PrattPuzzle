@@ -1,66 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { BackButton } from "../components/BackButton";
 import { fetchPuzzleSummaries } from "../lib/api";
-import { isPuzzleSolved } from "../lib/storage";
+import { PUZZLES_PER_PAGE, readPage } from "../lib/pagination";
+import { readSolvedPuzzles } from "../lib/storage";
 import type { PuzzleSummary } from "../lib/types";
 
-const PUZZLES_PER_PAGE = 30;
-
 export function PuzzleSelectScreen() {
-  const [puzzles, setPuzzles] = useState<PuzzleSummary[]>([]);
+  const [puzzles, setPuzzles] = useState<PuzzleSummary[] | null>(null);
+  const [solved] = useState(readSolvedPuzzles);
   const [searchParams, setSearchParams] = useSearchParams();
-  const pageFromUrl = Number.parseInt(searchParams.get("page") ?? "1", 10);
-  const [pageIndex, setPageIndex] = useState(
-    Number.isFinite(pageFromUrl) && pageFromUrl > 0 ? pageFromUrl - 1 : 0
-  );
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const data = await fetchPuzzleSummaries();
-        if (!cancelled) {
-          setPuzzles(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : String(err));
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    const controller = new AbortController();
+    fetchPuzzleSummaries(controller.signal)
+      .then(setPuzzles)
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.message);
+      });
+    return () => controller.abort();
   }, []);
 
-  const pageCount = Math.max(1, Math.ceil(puzzles.length / PUZZLES_PER_PAGE));
-  const safePageIndex =
-    puzzles.length === 0
-      ? Math.max(pageIndex, 0)
-      : Math.min(Math.max(pageIndex, 0), pageCount - 1);
-
-  const visiblePuzzles = useMemo(() => {
-    const start = safePageIndex * PUZZLES_PER_PAGE;
-    return puzzles.slice(start, start + PUZZLES_PER_PAGE);
-  }, [safePageIndex, puzzles]);
+  const pageCount = Math.max(1, Math.ceil((puzzles?.length ?? 0) / PUZZLES_PER_PAGE));
+  const page = Math.min(readPage(searchParams.get("page")), pageCount);
+  const start = (page - 1) * PUZZLES_PER_PAGE;
+  const visiblePuzzles = puzzles?.slice(start, start + PUZZLES_PER_PAGE);
 
   useEffect(() => {
-    if (safePageIndex !== pageIndex) {
-      setPageIndex(safePageIndex);
+    if (puzzles && searchParams.get("page") !== String(page)) {
+      setSearchParams({ page: String(page) }, { replace: true });
     }
-  }, [pageIndex, safePageIndex]);
+  }, [page, puzzles, searchParams, setSearchParams]);
 
-  useEffect(() => {
-    const next = String(safePageIndex + 1);
-    if (searchParams.get("page") !== next) {
-      setSearchParams({ page: next }, { replace: true });
-    }
-  }, [safePageIndex, searchParams, setSearchParams]);
+  function changePage(next: number) {
+    setSearchParams({ page: String(next) }, { replace: true });
+  }
 
   return (
     <main className="screen panel-screen">
@@ -74,22 +50,18 @@ export function PuzzleSelectScreen() {
           <button
             type="button"
             className="arrow-btn"
-            onClick={() => setPageIndex((prev) => Math.max(0, prev - 1))}
-            disabled={safePageIndex === 0}
+            onClick={() => changePage(page - 1)}
+            disabled={page === 1}
             aria-label="Previous puzzle page"
           >
             ←
           </button>
-          <p>
-            {safePageIndex + 1} / {pageCount}
-          </p>
+          <p>{page} / {pageCount}</p>
           <button
             type="button"
             className="arrow-btn"
-            onClick={() =>
-              setPageIndex((prev) => Math.min(pageCount - 1, prev + 1))
-            }
-            disabled={safePageIndex === pageCount - 1}
+            onClick={() => changePage(page + 1)}
+            disabled={page === pageCount}
             aria-label="Next puzzle page"
           >
             →
@@ -97,19 +69,15 @@ export function PuzzleSelectScreen() {
         </div>
 
         <div className="puzzle-grid">
-          {visiblePuzzles.map((puzzle) => {
-            const solved = isPuzzleSolved(puzzle.id);
-            return (
-              <Link
-                key={puzzle.id}
-                className={`puzzle-tile ${solved ? "solved" : "unsolved"}`}
-                to={`/puzzles/${puzzle.id}?fromPage=${safePageIndex + 1}`}
-                state={{ fromPage: safePageIndex + 1 }}
-              >
-                {puzzle.id}
-              </Link>
-            );
-          })}
+          {visiblePuzzles?.map((puzzle) => (
+            <Link
+              key={puzzle.id}
+              className={`puzzle-tile ${solved[puzzle.id] === true ? "solved" : "unsolved"}`}
+              to={`/puzzles/${puzzle.id}?fromPage=${page}`}
+            >
+              {puzzle.id}
+            </Link>
+          ))}
         </div>
       </section>
     </main>

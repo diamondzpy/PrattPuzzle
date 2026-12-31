@@ -1,22 +1,20 @@
 #include "rational.h"
-#include <stdexcept>
+
 #include <numeric>
+#include <stdexcept>
 
-Rational::Rational(std::int64_t n, std::int64_t d) : num(n), den(d) {
+Rational::Rational(std::int64_t numerator, std::int64_t denominator)
+    : num(numerator), den(denominator) {
     if (den == 0) throw std::runtime_error("Division by zero error.");
-    reduce();
-}
+    if (den == 1) return;
 
-void Rational::reduce() {
     if (den < 0) {
-        den *= -1;
-        num *= -1;
+        den = -den;
+        num = -num;
     }
-    auto g = std::gcd(num, den);
-    if (g != 0){
-        den /= g;
-        num /= g;
-    }
+    const auto divisor = std::gcd(num, den);
+    den /= divisor;
+    num /= divisor;
 }
 
 std::string Rational::toString() const {
@@ -25,17 +23,17 @@ std::string Rational::toString() const {
 }
 
 Rational operator+(const Rational& a, const Rational& b) {
-    return Rational(a.num*b.den+b.num*a.den, a.den*b.den);
+    return {a.num * b.den + b.num * a.den, a.den * b.den};
 }
 
 Rational operator-(const Rational& a, const Rational& b) {
-    return Rational(a.num*b.den-b.num*a.den, a.den*b.den);
+    return {a.num * b.den - b.num * a.den, a.den * b.den};
 }
 
 Rational operator*(const Rational& a, const Rational& b) {
-    return Rational(a.num*b.num, a.den*b.den);
+    return {a.num * b.num, a.den * b.den};
 }
 
 Rational operator/(const Rational& a, const Rational& b) {
-    return Rational(a.num*b.den, a.den*b.num);
+    return {a.num * b.den, a.den * b.num};
 }

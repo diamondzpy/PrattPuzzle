@@ -1,37 +1,39 @@
 #include "tokenizer.h"
+
 #include <cctype>
+#include <charconv>
 #include <stdexcept>
+#include <string>
 
-std::vector<Token> tokenize(const std::string& s) {
-    std::vector<Token> out;
-    std::size_t i = 0;
+std::vector<Token> tokenize(std::string_view expression) {
+    std::vector<Token> tokens;
+    tokens.reserve(expression.size() + 1);
 
-    while (i < s.size()) {
-        if (std::isspace((unsigned char) s[i])) {i++; continue;}
-
-        char c = s[i];
-
-        if (std::isdigit((unsigned char) c)) {
-            std::int64_t val = c - '0';
-            i++;
-            while (i < s.size() && std::isdigit((unsigned char) s[i])) {
-                val = val * 10 + (s[i] - '0');
-                i++;
-            }
-            out.push_back({TokenType::Number, 0, val});
-        }
-        
-        else if (isOperatorChar(c)) {
-            out.push_back({TokenType::Operator, c, 0});
-            i++;
+    while (!expression.empty()) {
+        const char c = expression.front();
+        if (std::isdigit(static_cast<unsigned char>(c))) {
+            std::int64_t value;
+            const char* start = expression.data();
+            const auto [end, error] = std::from_chars(start, start + expression.size(), value);
+            if (error != std::errc{}) throw std::runtime_error("Integer out of range.");
+            tokens.push_back({TokenType::Number, 0, value});
+            expression.remove_prefix(static_cast<std::size_t>(end - start));
+            continue;
         }
 
-        else if (c == '(') {out.push_back({TokenType::LParen}); i++;}
-        else if (c == ')') {out.push_back({TokenType::RParen}); i++;}
-
-        else {throw std::runtime_error(std::string("Unexpected character: ") + c);}
+        expression.remove_prefix(1);
+        if (std::isspace(static_cast<unsigned char>(c))) continue;
+        if (isOperatorChar(c)) {
+            tokens.push_back({TokenType::Operator, c});
+        } else if (c == '(') {
+            tokens.push_back({TokenType::LParen});
+        } else if (c == ')') {
+            tokens.push_back({TokenType::RParen});
+        } else {
+            throw std::runtime_error(std::string("Unexpected character: ") + c);
+        }
     }
 
-    out.push_back({TokenType::End});
-    return out;
+    tokens.push_back({TokenType::End});
+    return tokens;
 }

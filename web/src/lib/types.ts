@@ -3,9 +3,7 @@ export type PuzzleSummary = {
   title: string;
 };
 
-export type PuzzleDetail = {
-  id: number;
-  title: string;
+export type PuzzleDetail = PuzzleSummary & {
   expression: string;
   target: string;
   defaultOrder: string[];

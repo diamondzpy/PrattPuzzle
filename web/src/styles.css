@@ -6,7 +6,6 @@
   --panel-2: #fff4cf;
   --outline: #2f3359;
   --accent: #ff7b4a;
-  --accent-2: #4a88ff;
   --tile-unsolved: #d6e6ff;
   --tile-solved: #58cc6d;
 }
@@ -159,42 +158,14 @@ a {
 .puzzle-select-panel {
   margin-top: 3.5rem;
   min-height: calc(100vh - 6.5rem);
-  max-height: calc(100vh - 4rem);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding-top: 1rem;
-  padding-bottom: 1rem;
+  padding-block: 1rem;
 }
 
 .puzzle-select-panel > h1 {
-  margin-bottom: 2rem;
-}
-
-.puzzle-select-panel .page-toolbar {
-  margin-top: -2rem;
-  transform: translateY(-20px);
-  margin-bottom: 2.5rem;
-}
-
-.puzzle-select-panel .puzzle-grid {
-  margin-top: 0;
-  transform: translateY(-20px);
   margin-bottom: 0;
-  min-height: 0;
-  flex: 1;
-  align-content: start;
-  width: min(1060px, 100%);
-  max-width: min(1060px, 100%);
-  grid-template-columns: repeat(6, minmax(140px, 1fr));
 }
 
-.puzzle-select-panel .puzzle-tile {
-  min-height: 84px;
-  min-width: 0;
-}
-
-.instructions-placeholder {
+.instructions {
   border: 3px dashed #4a7de0;
   border-radius: 16px;
   padding: 1rem;
@@ -206,7 +177,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .arrow-btn {
@@ -227,15 +198,13 @@ a {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.95rem;
   max-width: 1060px;
-  margin: 0.7rem auto 0;
-  min-height: 500px;
-  align-content: center;
+  margin: 0 auto;
 }
 
 .puzzle-tile {
   display: grid;
   place-items: center;
-  min-height: 96px;
+  min-height: 84px;
   text-decoration: none;
   color: #122246;
   border-radius: 18px;
@@ -295,7 +264,6 @@ a {
 .operator-row {
   display: flex;
   gap: 1rem;
-  flex-wrap: wrap;
   justify-content: center;
   margin-top: 0.85rem;
 }
@@ -312,6 +280,7 @@ a {
   background: #fff;
   box-shadow: 0 6px 0 rgba(47, 51, 89, 0.45);
   cursor: grab;
+  touch-action: none;
 }
 
 .error-message {
@@ -355,7 +324,7 @@ a {
 
   .puzzle-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    min-height: 430px;
+    gap: clamp(0.4rem, 2vw, 0.95rem);
   }
 
   .panel {
@@ -363,29 +332,27 @@ a {
     padding: 1rem;
   }
 
-  .puzzle-select-panel {
-    margin-top: 0.9rem;
-    min-height: calc(100vh - 3.7rem);
-    max-height: calc(100vh - 3.7rem);
-    padding-top: 0.8rem;
-    padding-bottom: 0.8rem;
-  }
-
-  .puzzle-select-panel .puzzle-tile {
-    min-height: 74px;
-  }
-
-  .puzzle-select-panel .puzzle-grid {
-    grid-template-columns: repeat(5, minmax(110px, 1fr));
+  .puzzle-tile {
+    min-height: clamp(48px, 14vw, 74px);
   }
 
   .result-strip {
     grid-template-columns: 1fr;
   }
 
+  .drag-panel {
+    padding: 0.75rem;
+  }
+
+  .operator-row {
+    gap: 2%;
+  }
+
   .operator-chip {
-    min-width: 96px;
-    min-height: 84px;
+    width: min(96px, 23%);
+    min-width: 0;
+    min-height: clamp(56px, 16vw, 84px);
+    padding: 0;
     font-size: 1.7rem;
   }
 }

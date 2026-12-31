@@ -8,8 +8,9 @@
     "dev:web": "vite",
     "dev:api": "tsx watch server/index.ts",
     "build": "npm run build:web && npm run build:api",
-    "build:web": "vite build",
+    "build:web": "tsc -p tsconfig.app.json && vite build",
     "build:api": "tsc -p tsconfig.server.json",
+    "test": "node --import tsx --test tests/*.test.ts",
     "start": "node dist-server/server/index.js"
   },
   "dependencies": {
