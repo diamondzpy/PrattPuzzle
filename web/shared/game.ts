@@ -12,7 +12,10 @@ export type Position = {
 
 export type Equation = { expression: string; paint: string; target: string };
 
+export type Milestone = "start" | "four" | "modulo" | "paint" | "palette" | "custom" | "define" | "dual" | "group";
+
 export type Level = {
+  intro?: Milestone;
   id: number;
   rows: Equation[];
   initial: Position;

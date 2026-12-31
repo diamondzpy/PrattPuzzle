@@ -498,8 +498,78 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
 }
 @keyframes success { 50% { transform: scale(1.045); } }
 
+/* Milestones travel in the free space above the board. */
+.play-screen {
+  overflow: clip;
+  position: relative;
+}
+.intro {
+  position: absolute;
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: clamp(.88rem, 1.5vw, 1.05rem);
+  font-weight: 600;
+  letter-spacing: -.015em;
+  pointer-events: none;
+  animation: announce 5.5s ease both;
+}
+.emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  aspect-ratio: 1;
+  background: var(--accent);
+  color: var(--paper);
+  border-radius: 10px;
+  font-size: 1.25rem;
+  font-weight: 750;
+  animation: flip .64s cubic-bezier(.2,.8,.3,1.4);
+}
+.swatches { display: flex; gap: 5px; }
+.swatches .color-mark { width: 20px; animation: flip .65s ease; }
+.swatches .color-mark + .color-mark { animation-delay: .15s; }
+.flyby {
+  gap: 0;
+  flex-direction: row-reverse;
+  animation: fly 5.5s both;
+}
+.plane { width: 85px; color: var(--muted); animation: float 1.4s ease-in-out infinite alternate; }
+.flyby .message {
+  background: #ef541d;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 680;
+  padding: 9px 20px 9px 30px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 7% 50%);
+  transform: rotate(-2deg);
+  transform-origin: right;
+}
+@keyframes flip { from { opacity: 0; transform: translateY(-14px) rotate(-45deg) scale(.7); } }
+@keyframes float { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes announce {
+  0%, 100% { opacity: 0; transform: translateY(-8px); }
+  9%, 88% { opacity: 1; transform: translateY(0); }
+}
+@keyframes fly {
+  0% { transform: translateX(-80vw); animation-timing-function: ease-out; }
+  19% { transform: translateX(-2vw); }
+  80% { transform: translateX(2vw); animation-timing-function: ease-in; }
+  100% { transform: translateX(80vw); }
+}
+
 @media (max-width: 680px) {
   .play-screen { padding-block: calc(var(--top) + 68px) 32px; }
+  .play-screen:has([data-intro]) { padding-top: calc(var(--top) + 123px); }
+  .intro { top: calc(var(--top) + 54px); gap: 8px; }
+  .flyby { gap: 0; }
+  .plane { width: 65px; }
+  .flyby .message { font-size: .9rem; padding-block: 7px; }
+  .emblem { width: 30px; font-size: 1.1rem; }
   .dual .problem { grid-template-columns: 1fr; padding-block: 10px; gap: 10px; }
   .dual .expression-display { font-size: 1.65rem; }
   .dual dd { font-size: 1.15rem; margin-top: 1px; }
@@ -544,3 +614,15 @@ dialog h2 { margin: 20px 0 32px; font-size: 2.15rem; }
   .board:has(.dual) .board-actions { margin-top: 12px; }
   .formula { font-size: 1.1rem; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .board[data-intro="modulo"] .special-op { animation: divide .7s .28s both; }
+  .board[data-intro="paint"] .term b { animation: ink .52s .24s both; }
+  .board[data-intro="paint"] .term:nth-child(2) b { animation-delay: .44s; }
+  .board[data-intro="paint"] .term:nth-child(3) b { animation-delay: .64s; }
+  .board[data-intro="custom"] .formula { animation: enter .52s .3s both; }
+  .board[data-intro="define"] .slot { animation: success .45s .3s 2; }
+  .board[data-intro="dual"] .problem + .problem { animation: enter .6s .3s both; }
+}
+@keyframes ink { from { color: var(--ink); opacity: .5; } }
+@keyframes divide { from { transform: rotate(-45deg) scale(.7); opacity: .1; } }

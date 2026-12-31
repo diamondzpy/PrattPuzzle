@@ -16,6 +16,7 @@ level("8*3+2", 40, "*+", { colors: "GB", paint: "GB", fixed: "operators" })
 - For editable definitions, put `?` at each editable operator, supply one initial character per slot in `slots` and give the allowed symbols in `choices`. Operators can be reused. Slots are filled left to right, starting with the ampersand definition.
 - `second` takes another expression, target and optional paint string. Both equations use the same controls and must match simultaneously.
 - `allowRight` switches the direction of equal-priority operations. `allowTie` joins adjacent priorities in a fixed row. `allowGroup` puts parentheses around one adjacent pair in a flat expression. Postfix `!` binds before binary operations.
+- `intro` selects a short milestone animation. Leave it unset for smaller variations. Put optional guidance in [Guide.tsx](src/components/Guide.tsx).
 
 Keep the number of keys and slots small. Each movable row contributes a factorial number of permutations and each slot multiplies the total by its number of choices. Test the starting state, solvability, necessity of each control and independence of multiple targets with `npm test`.
 

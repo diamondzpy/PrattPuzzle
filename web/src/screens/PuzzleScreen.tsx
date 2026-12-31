@@ -6,6 +6,7 @@ import { Dialog } from "../components/Dialog";
 import { Equation, Results } from "../components/Equation";
 import { Guide } from "../components/Guide";
 import { Icon } from "../components/Icons";
+import { Introduction } from "../components/Introduction";
 import { useCampaign } from "../lib/useCampaign";
 
 export function PuzzleScreen() {
@@ -59,7 +60,8 @@ function Board({ level, position, results, solved, move }: BoardProps) {
 
   return (
     <>
-      <section className={`board${compact ? " compact" : ""}${solved ? " won" : ""}`}>
+      {!solved && level.intro && <Introduction name={level.intro} />}
+      <section data-intro={level.intro} className={`board${compact ? " compact" : ""}${solved ? " won" : ""}`}>
         <h1 aria-live="polite">
           {solved && <Icon name="check" />} Level {level.id}{solved && " solved"}
         </h1>

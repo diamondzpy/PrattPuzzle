@@ -25,6 +25,7 @@ The game saves your progress in this browser. **Continue** resumes your current 
 ## Screenshots
 
 ![Home](screenshots/home.png)
+![Introducing all four operators](screenshots/puzzle.png)
 ![Color priority](screenshots/colors.png)
 ![Custom definitions and two targets](screenshots/definitions.png)
 
