@@ -1,6 +1,6 @@
 # PrattPuzzle
 
-Change the order of arithmetic operations to hit a target. Each solved level leads straight to the next.
+Change the order of arithmetic operations in expressions to hit a target.
 
 [Play the live demo](https://prattpuzzle.onrender.com/)
 
